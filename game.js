@@ -110,7 +110,7 @@ const GardenGame = (() => {
   function create(dogName) {
     return {
       dogName, elapsed: 0, holes: [], patches: [], dug: 0, filled: 0, finished: false,
-      dog: { x: 361, y: 354, face: 1, moving: false, dig: null },
+      dog: { x: 361, y: 354, face: 1, moving: false, dig: null, barkAt: -Infinity },
       gardener: { x: 612, y: 216, face: -1, moving: false, target: null, route: [], filling: 0 },
     };
   }

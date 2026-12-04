@@ -415,6 +415,17 @@ const GardenArt = (() => {
       dirt(ctx, dog.dig.x + dog.face * 3, dog.dig.y, phase, -dog.face, 7);
     }
     figure(ctx, round.dogName, dog, frame);
+    const barkAge = round.elapsed - dog.barkAt;
+    if (barkAge < .31) {
+      ctx.save();
+      ctx.translate(dog.x, dog.y - (dog.dig ? 14 : 27));
+      ctx.scale(dog.face, 1);
+      ctx.globalAlpha = 1 - barkAge / .31;
+      const shift = barkAge * 35;
+      line(ctx, [[28 + shift,-5], [34 + shift,-12]], "#fff4d0", 2.4);
+      line(ctx, [[32 + shift,2], [40 + shift,0]], "#fff4d0", 2.4);
+      ctx.restore();
+    }
   }
 
   function worker(round) {

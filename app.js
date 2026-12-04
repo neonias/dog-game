@@ -2,9 +2,9 @@
 
 (() => {
   const view = Object.fromEntries(
-    ["garden", "pause", "pause-label", "player-pic", "player-name", "hole-count", "time",
+    ["garden", "pause", "pause-label", "sound", "player-pic", "player-name", "hole-count", "time",
       "overlay", "overlay-title", "overlay-instructions", "dog-picker", "start", "change-dog",
-      "feedback", "touch-dig"].map((id) => [id, document.getElementById(id)]),
+      "feedback", "touch-dig", "touch-bark"].map((id) => [id, document.getElementById(id)]),
   );
   const dogChoices = [...view["dog-picker"].querySelectorAll("[data-dog]")];
   const indicators = [...document.querySelectorAll(".holes i")];
@@ -54,6 +54,7 @@
     carry = 0;
     view.feedback.hidden = true;
     const playing = mode === "play";
+    GardenAudio.setPlaying(playing);
     const paused = mode === "paused";
     const selecting = mode === "select";
     view.pause.disabled = !(playing || paused);
@@ -96,10 +97,11 @@
   }
 
   function dig() {
-    if (mode !== "play") return;
+    if (mode !== "play" || round.dog.dig) return;
     const message = GardenGame.beginDig(round);
     if (!message) {
       view.feedback.hidden = true;
+      GardenAudio.dig();
       return;
     }
     view.feedback.textContent = message;
@@ -107,11 +109,20 @@
     messageUntil = round.elapsed + 1.65;
   }
 
+  function bark() {
+    if (mode !== "play" || round.elapsed - round.dog.barkAt < 0.4) return;
+    round.dog.barkAt = round.elapsed;
+    GardenAudio.bark(round.dogName);
+  }
+
   for (const button of dogChoices) {
     button.addEventListener("click", () => choose(button.dataset.dog));
   }
   view.start.addEventListener("click", () => {
-    if (mode !== "paused") choose(dog);
+    if (mode !== "paused") {
+      choose(dog);
+      GardenAudio.rewind();
+    }
     setMode("play", true);
   });
   view["change-dog"].addEventListener("click", () => {
@@ -120,6 +131,12 @@
     dogChoices.find((button) => button.dataset.dog === dog).focus({ preventScroll: true });
   });
   view.pause.addEventListener("click", togglePause);
+  view.sound.hidden = !GardenAudio.available;
+  view.sound.addEventListener("click", () => {
+    const enabled = GardenAudio.toggle();
+    view.sound.setAttribute("aria-pressed", String(enabled));
+    view.sound.title = enabled ? "Mute sound" : "Unmute sound";
+  });
 
   window.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -135,6 +152,9 @@
     } else if (event.key.toLowerCase() === "d") {
       event.preventDefault();
       if (!event.repeat) dig();
+    } else if (event.key.toLowerCase() === "b") {
+      event.preventDefault();
+      if (!event.repeat) bark();
     }
   });
   window.addEventListener("keyup", (event) => keys.delete(event.key));
@@ -157,6 +177,7 @@
     }
   }
   view["touch-dig"].addEventListener("click", dig);
+  view["touch-bark"].addEventListener("click", bark);
 
   function isDown(key) {
     return keys.has(key) || [...pointers.values()].includes(key);
@@ -178,6 +199,7 @@
       if (!view.feedback.hidden && round.elapsed >= messageUntil) view.feedback.hidden = true;
       updateScore();
       if (round.finished) setMode("finished", true);
+      GardenAudio.tick();
     }
     GardenArt.draw(round);
     window.requestAnimationFrame(paint);

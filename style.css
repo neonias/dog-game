@@ -48,6 +48,10 @@ h1 em { font-weight: inherit; color: var(--apricot); }
   white-space: nowrap;
 }
 .quiet:hover:not(:disabled) { background: #385742; }
+.game-actions { display: flex; align-items: center; gap: 8px; }
+.sound-button { justify-content: center; min-width: 40px; min-height: 40px; padding: 8px; }
+.sound-muted, .sound-button[aria-pressed="false"] .sound-waves { display: none; }
+.sound-button[aria-pressed="false"] .sound-muted { display: initial; }
 .pause-icon { width: 10px; height: 12px; border-inline: 3px solid currentColor; }
 .quiet.resume .pause-icon { width: 0; height: 0; border: 6px solid transparent; border-left: 9px solid currentColor; border-right: 0; }
 .cabinet { overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 23px; box-shadow: 0 18px 44px #0e201991; }
@@ -119,8 +123,7 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 12 / 7; }
 .controls { min-height: 54px; display: flex; justify-content: space-between; align-items: center; padding: 9px 22px; gap: 12px; color: var(--dim); }
 .keyboard-hint, .keys { display: flex; align-items: center; gap: 5px; }
 .keyboard-hint { column-gap: 8px; }
-.keyboard-hint kbd:last-of-type { margin-left: 6px; }
-.keys kbd:last-of-type { margin-left: 0; }
+.keyboard-hint > kbd { margin-left: 6px; }
 kbd { font: 700 .88rem system-ui, sans-serif; min-width: 24px; padding: 2px 4px; text-align: center; border: 1px solid #657f68; border-bottom-width: 3px; border-radius: 5px; color: var(--ink); }
 .goal strong { color: var(--ink); }
 .touch-controls { display: none; }
@@ -136,7 +139,10 @@ kbd { font: 700 .88rem system-ui, sans-serif; min-width: 24px; padding: 2px 4px;
   .dpad button { background: #335746; border: 1px solid #6c8c75; border-radius: 7px; height: 44px; font-size: 1.25rem; }
   .dpad button:first-child { grid-column: 2; }
   .dpad button:nth-child(2) { grid-column: 1; }
-  #touch-dig { min-height: 46px; background: var(--apricot); color: #2c382a; box-shadow: inset 0 -3px #d6a168; }
+  .touch-actions { display: flex; gap: 7px; }
+  #touch-bark, #touch-dig { min-height: 46px; border-radius: 11px; font-weight: 800; padding: 9px 13px; }
+  #touch-bark { border: 1px solid #799682; background: #395e48; }
+  #touch-dig { background: var(--apricot); color: #2c382a; box-shadow: inset 0 -3px #d6a168; }
 }
 @media (max-width: 650px) {
   .game-shell { width: calc(100% - 18px); padding-top: 15px; }
@@ -170,4 +176,15 @@ kbd { font: 700 .88rem system-ui, sans-serif; min-width: 24px; padding: 2px 4px;
 }
 @media (max-width: 420px) and (pointer: fine) {
   .controls { flex-wrap: wrap; }
+}
+@media (max-width: 420px) {
+  .masthead { gap: 9px; }
+  #pause { justify-content: center; width: 40px; height: 40px; padding: 0; }
+  #pause-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 360px) {
+  .brand { gap: 7px; }
+  .brand-mark { width: 31px; height: 31px; }
+  h1 { font-size: 1.32rem; }
+  .touch-controls { gap: 8px; }
 }

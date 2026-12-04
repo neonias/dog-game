@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="game.js"></script>
   <script defer src="garden.js"></script>
+  <script defer src="sound.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -27,9 +28,18 @@
         </span>
         <h1>Garden <em>Dash</em></h1>
       </div>
-      <button id="pause" class="quiet" type="button" disabled>
-        <span aria-hidden="true" class="pause-icon"></span><span id="pause-label">Pause</span>
-      </button>
+      <div class="game-actions">
+        <button id="sound" class="quiet sound-button" type="button" aria-label="Game sound" aria-pressed="true" title="Mute sound">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z"/>
+            <path class="sound-waves" d="M16 9a4 4 0 0 1 0 6m2.8-8.8a8 8 0 0 1 0 11.6"/>
+            <path class="sound-muted" d="m16 10 5 5m0-5-5 5"/>
+          </svg>
+        </button>
+        <button id="pause" class="quiet" type="button" disabled>
+          <span aria-hidden="true" class="pause-icon"></span><span id="pause-label">Pause</span>
+        </button>
+      </div>
     </header>
 
     <section class="cabinet" aria-label="Garden Dash game">
@@ -74,9 +84,9 @@
         <div id="feedback" class="feedback" role="status" hidden></div>
       </div>
       <div class="controls">
-        <div class="keyboard-hint" aria-label="Arrow keys to move, D to dig">
+        <div class="keyboard-hint" aria-label="Arrow keys to move, D to dig, B to bark">
           <span class="keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span>
-          <span>Move</span><kbd>D</kbd><span>Dig</span>
+          <span>Move</span><kbd>D</kbd><span>Dig</span><kbd>B</kbd><span>Bark</span>
         </div>
         <span class="goal">Keep <strong>5 holes</strong> open when time runs out.</span>
         <div class="touch-controls" aria-label="Touch controls">
@@ -86,7 +96,10 @@
             <button type="button" data-key="ArrowDown" aria-label="Move down">↓</button>
             <button type="button" data-key="ArrowRight" aria-label="Move right">→</button>
           </div>
-          <button type="button" id="touch-dig">Dig</button>
+          <div class="touch-actions">
+            <button type="button" id="touch-bark">Bark</button>
+            <button type="button" id="touch-dig">Dig</button>
+          </div>
         </div>
       </div>
     </section>
