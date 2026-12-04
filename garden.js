@@ -1,7 +1,7 @@
 "use strict";
 
 const GardenArt = (() => {
-  const { width, height, bounds, features, paving, digTime, fillTime } = GardenGame;
+  const { width, height, features, paving, fillTime, drinkAfter, posts, ballPosition } = GardenGame;
   const canvas = document.getElementById("garden");
   const ctx = canvas.getContext("2d");
   const background = document.createElement("canvas");
@@ -9,7 +9,7 @@ const GardenArt = (() => {
   background.height = height;
   const earth = background.getContext("2d");
   const sprites = {};
-  for (const name of ["ela", "penny", "gardener"]) {
+  for (const name of ["ela", "penny", "gardener", "gardener-actions"]) {
     sprites[name] = new Image();
     sprites[name].src = "assets/" + name + "-sprites.png";
   }
@@ -162,6 +162,10 @@ const GardenArt = (() => {
     fence(earth, 541, true);
     for (const [x, y, scale] of [[40, 107, .77], [32, 235, .62], [37, 476, .75],
       [928, 100, .75], [931, 325, .60], [923, 487, .78]]) bush(earth, x, y, scale, 1);
+    for (const x of [30, 930]) {
+      line(earth, [[x, 43], [x, 535]], "#7c7954", 9);
+      line(earth, [[x, 43], [x, 535]], "#cbb887", 4);
+    }
   }
 
   function stones() {
@@ -323,15 +327,17 @@ const GardenArt = (() => {
     }
   }
 
-  function birdbath(c) {
-    const { x, y, w, h } = features.birdbath;
+  function fountain(c) {
+    const { x, y, w, h } = features.fountain;
     const cx = x + w / 2, floor = y + h;
     ellipse(c, cx + 3, floor + 1, 25, 9, "#536f4c51");
-    ellipse(c, cx, floor - 1, 14, 6, "#c6bda1", "#777c62");
-    box(c, cx - 6, floor - 27, 12, 27, "#bcbea3", "#7d8069");
-    ellipse(c, cx, floor - 26, 22, 12, "#d4d0b4", "#878d72");
-    ellipse(c, cx, floor - 28, 17, 7.5, "#88b4ab", "#8ba499", 1.5);
-    line(c, [[cx - 8, floor - 28], [cx - 3, floor - 30], [cx + 4, floor - 29]], "#d0e0cb", 1.7);
+    ellipse(c, cx, floor - 2, 25, 9, "#b2b699", "#777c62");
+    ellipse(c, cx, floor - 9, 25, 12, "#d4d0b4", "#878d72");
+    ellipse(c, cx, floor - 11, 20, 8, "#77b7b1", "#658f89", 1.5);
+    ellipse(c, cx + 1, floor - 12, 10, 4, "#99cec5", "#c5e1d3", 1);
+    line(c, [[cx, floor - 12], [cx, floor - 21], [cx - 3, floor - 25], [cx - 6, floor - 23]],
+      "#c9e6d5", 2);
+    line(c, [[cx + 4, floor - 13], [cx + 6, floor - 16]], "#e1eee0", 1.9);
   }
 
   grass();
@@ -353,7 +359,7 @@ const GardenArt = (() => {
     sceneryLayer(195, 660, 30, 218, 198, shed),
     sceneryLayer(216, 92, 33, 248, 212, greenhouse),
     sceneryLayer(432, 88, 352, 185, 101, (c) => bed(c, "flowers")),
-    sceneryLayer(434, 467, 390, 68, 61, birdbath),
+    sceneryLayer(434, 467, 390, 68, 61, fountain),
     sceneryLayer(462, 685, 379, 195, 104, (c) => bed(c, "vegetables")),
   ];
 
@@ -391,13 +397,14 @@ const GardenArt = (() => {
     }
   }
 
-  function figure(c, who, actor, frame) {
+  function figure(c, who, actor, frame, lean = 0) {
     const image = sprites[who];
-    const human = who === "gardener";
+    const human = who.startsWith("gardener");
     ellipse(c, actor.x + 2, actor.y + 1, human ? 16 : 20, human ? 5.5 : 6, "#354a3655");
     c.save();
     c.translate(actor.x, actor.y);
     c.scale(actor.face, 1);
+    c.rotate(lean);
     const size = human ? 100 : 75;
     if (image.complete && image.naturalWidth) {
       c.drawImage(image, (frame % 3) * 192, Math.floor(frame / 3) * 192, 192, 192,
@@ -409,12 +416,31 @@ const GardenArt = (() => {
   function player(round) {
     const dog = round.dog;
     let frame = dog.moving ? (Math.floor(round.elapsed * 16) % 2 + 1) : 0;
+    let lean = 0;
     if (dog.dig) {
-      const phase = digTime - dog.dig.remaining;
+      const phase = dog.dig.length - dog.dig.remaining;
       frame = 3 + Math.floor(phase * 16) % 3;
       dirt(ctx, dog.dig.x + dog.face * 3, dog.dig.y, phase, -dog.face, 7);
+    } else if (dog.action?.kind === "drink") {
+      frame = 3;
+      lean = .08 + Math.sin(round.elapsed * 29) * .075;
+      const { x, y } = dog.action.point;
+      for (let i = 0; i < 4; i++) {
+        const phase = (round.elapsed * 3 + i * .25) % 1;
+        ellipse(ctx, x + Math.sin(i * 2) * phase * 14, y - 10 - Math.sin(Math.PI * phase) * 9,
+          1.6, 1.4, "#d1f3db");
+      }
+    } else if (dog.action?.kind === "mark") {
+      lean = -.09;
+      const post = dog.action.point;
+      for (let i = 0; i < 3; i++) {
+        const phase = (round.elapsed * 4 + i / 3) % 1;
+        ellipse(ctx, dog.x + (post.fenceX - dog.x) * phase,
+          dog.y + (post.fenceY - 12 - dog.y) * phase - Math.sin(Math.PI * phase) * 5,
+          1.6, 1.9, "#edd88a");
+      }
     }
-    figure(ctx, round.dogName, dog, frame);
+    figure(ctx, round.dogName, dog, frame, lean);
     const barkAge = round.elapsed - dog.barkAt;
     if (barkAge < .31) {
       ctx.save();
@@ -430,28 +456,98 @@ const GardenArt = (() => {
 
   function worker(round) {
     const person = round.gardener;
+    const job = person.job;
+    let who = "gardener";
     let frame = person.moving ? (Math.floor(round.elapsed * 9) % 2 + 1) : 0;
-    if (person.filling > 0) {
-      const cycle = person.filling * 2.2;
+    if (job?.kind === "clean") {
+      who = "gardener-actions";
+      frame = job.progress > 0 ? 2 + Math.floor(job.progress * 7) % 2 :
+        Math.floor(round.elapsed * 9) % 2;
+    } else if (job?.kind === "throw" && job.progress > 0) {
+      who = "gardener-actions";
+      frame = 4;
+    } else if (round.elapsed < (person.throwUntil ?? 0)) {
+      who = "gardener-actions";
+      frame = 5;
+    } else if (job?.kind === "fill" && job.progress > 0) {
+      const cycle = job.progress * 2.2;
       frame = 3 + Math.floor(cycle * 3) % 3;
+      if (frame === 5) dirt(ctx, job.point.x, job.point.y, job.progress, person.face, 6);
     }
-    figure(ctx, "gardener", person, frame);
-    if (frame === 5 && person.target) {
-      dirt(ctx, person.target.x, person.target.y, person.filling, person.face, 6);
+    figure(ctx, who, person, frame);
+    if (round.elapsed < person.lookUntil) {
+      line(ctx, [[person.x + 5, person.y - 101], [person.x + 4, person.y - 92]], "#fff4d0", 3);
+      ellipse(ctx, person.x + 4, person.y - 87, 1.8, 1.8, "#fff4d0");
     }
+  }
+
+  function fenceMarks(round) {
+    const clean = round.gardener.job;
+    for (const post of posts) {
+      const wet = round.mark === post;
+      const ready = round.dog.canMark && !round.mark;
+      const { fenceX: x, fenceY: y } = post;
+      ellipse(ctx, x + 3, y + 3, 10, 5, "#4e644b49");
+      shape(ctx, [[x - 6, y], [x - 6, y - 58], [x, y - 64], [x + 6, y - 58], [x + 6, y]],
+        "#e1c393", "#7c7954", 1.8);
+      line(ctx, [[x - 2, y - 55], [x - 2, y - 5]], "#f2dbac", 1.4);
+      box(ctx, x - 6, y - 39, 12, 9,
+        wet ? "#c39a4c" : "#b9a375", ready ? "#f8e2a2" : "#806d4d", 3);
+      if (!wet) continue;
+      const remaining = clean?.kind === "clean" ? 1 - clean.progress / GardenGame.cleanTime : 1;
+      ellipse(ctx, x, y - 12, 4, 12 * remaining + 2, "#9d743da6");
+      if (clean?.kind === "clean" && clean.progress > 0) {
+        const sparkle = y - 50 + Math.sin(round.elapsed * 14) * 9;
+        line(ctx, [[x - 4, sparkle], [x + 4, sparkle]], "#e3efc9", 2);
+        line(ctx, [[x, sparkle - 4], [x, sparkle + 4]], "#e3efc9", 2);
+      }
+    }
+  }
+
+  function tennisBall(round, shadowOnly = false) {
+    const ball = round.ball;
+    if (!ball) return;
+    if (shadowOnly) {
+      if (!ball.target) return;
+      const { x, y } = ball.target;
+      const pulse = (Math.sin(round.elapsed * 11) + 1) * 2.4;
+      ellipse(ctx, x, y, 18 + pulse, 10 + pulse * .6, "#f5f69b38", "#fff4b7", 2.2);
+      return;
+    }
+    if (ball.stage === "found" && round.gardener.job?.kind === "throw" && round.gardener.job.progress > .12) return;
+    const { x, y, height = 0 } = ballPosition(round);
+    const lift = height || (ball.stage === "found" ? 5 + Math.sin(round.elapsed * 8) * 2 : 5);
+    ellipse(ctx, x + 1, y + 2, 7, 3.5, "#47573865");
+    ellipse(ctx, x, y - lift, 7, 7, "#c3db63", "#657240", 1.5);
+    ctx.beginPath();
+    ctx.arc(x - 1, y - lift - 2, 4, .45, 2.37);
+    ctx.strokeStyle = "#f4f4c4";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
   }
 
   function draw(round) {
     ctx.drawImage(background, 0, 0);
+    fenceMarks(round);
     for (const spot of round.patches) patch(ctx, spot, round.elapsed);
     for (const spot of round.holes) {
-      const progress = round.gardener.target === spot ? round.gardener.filling / fillTime : 0;
+      const job = round.gardener.job;
+      const progress = job?.point === spot ? job.progress / fillTime : 0;
       hole(ctx, spot.x, spot.y, round.elapsed - spot.born, progress);
     }
+    tennisBall(round, true);
     const layers = [...scenery, { y: round.dog.y, draw: () => player(round) },
       { y: round.gardener.y, draw: () => worker(round) }];
     layers.sort((a, b) => a.y - b.y);
     for (const layer of layers) layer.draw(ctx);
+    if (round.dog.dryDigs >= drinkAfter && !round.dog.action) {
+      const x = features.fountain.x + features.fountain.w / 2;
+      const y = features.fountain.y - 10 + Math.sin(round.elapsed * 5) * 3;
+      shape(ctx, [[x, y - 10], [x - 6, y - 1], [x - 4, y + 4],
+        [x, y + 6], [x + 4, y + 4], [x + 6, y - 1]], "#a3dde3", "#345d66", 1.8);
+      line(ctx, [[x - 2, y + 1], [x - 1, y + 3]], "#e8fafa", 1.6);
+    }
+    tennisBall(round);
   }
 
   return { draw };

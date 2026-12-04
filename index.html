@@ -60,9 +60,14 @@
           <strong id="time">1:00</strong>
         </div>
       </div>
+      <div class="challenge-bar">
+        <div id="water-score" aria-label="Thirst">Water <strong>0 / 3</strong></div>
+        <div id="fetch-clock" hidden></div>
+        <div id="fetch-score" aria-label="Fetch points, dog 0, gardener 0">Fetch <strong>0–0</strong></div>
+      </div>
 
       <div class="stage">
-        <canvas id="garden" width="960" height="560" aria-label="Garden with a greenhouse, a garden house, flowerbeds and paths"></canvas>
+        <canvas id="garden" width="960" height="560" aria-label="Garden with a greenhouse, a garden house, a fountain, flowerbeds and paths"></canvas>
         <section id="overlay" class="overlay" aria-labelledby="overlay-title">
           <div class="dialog">
             <h2 id="overlay-title">Choose your dog</h2>
@@ -84,9 +89,9 @@
         <div id="feedback" class="feedback" role="status" hidden></div>
       </div>
       <div class="controls">
-        <div class="keyboard-hint" aria-label="Arrow keys to move, D to dig, B to bark">
+        <div class="keyboard-hint" aria-label="Arrow keys to move, D to dig, B to bark, E to drink or mark">
           <span class="keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span>
-          <span>Move</span><kbd>D</kbd><span>Dig</span><kbd>B</kbd><span>Bark</span>
+          <span>Move</span><kbd>D</kbd><span>Dig</span><kbd>B</kbd><span>Bark</span><kbd>E</kbd><span>Use</span>
         </div>
         <span class="goal">Keep <strong>5 holes</strong> open when time runs out.</span>
         <div class="touch-controls" aria-label="Touch controls">
@@ -97,6 +102,7 @@
             <button type="button" data-key="ArrowRight" aria-label="Move right">→</button>
           </div>
           <div class="touch-actions">
+            <button type="button" id="touch-use" disabled>Use</button>
             <button type="button" id="touch-bark">Bark</button>
             <button type="button" id="touch-dig">Dig</button>
           </div>

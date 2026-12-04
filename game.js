@@ -10,7 +10,7 @@ const GardenGame = (() => {
     flowers: { x: 102, y: 361, w: 154, h: 70 },
     vegetables: { x: 700, y: 389, w: 158, h: 71 },
     tree: { x: 452, y: 122, w: 48, h: 39 },
-    birdbath: { x: 479, y: 400, w: 39, h: 32 },
+    fountain: { x: 479, y: 400, w: 39, h: 32 },
   };
   const paving = [
     [204, 227], [222, 251], [245, 271], [272, 283], [303, 289], [335, 291],
@@ -21,7 +21,23 @@ const GardenGame = (() => {
   const duration = 60;
   const goal = 5;
   const digTime = 0.47;
+  const quickDigTime = 0.27;
   const fillTime = 3.3;
+  const drinkAfter = 3;
+  const cleanTime = 2.4;
+  const fetchTime = 5;
+  const flightTime = 0.85;
+  const fountain = { x: 498, y: 416 };
+  const posts = [
+    { x: 70, y: 189, fenceX: 30, fenceY: 189 },
+    { x: 70, y: 460, fenceX: 30, fenceY: 460 },
+    { x: 890, y: 228, fenceX: 930, fenceY: 228 },
+    { x: 890, y: 466, fenceX: 930, fenceY: 466 },
+  ];
+  const landingSpots = [
+    [83, 305], [319, 466], [427, 369], [613, 465], [865, 330], [590, 92], [348, 153],
+    [600, 330], [878, 245], [372, 255], [576, 375], [752, 310], [80, 450], [490, 483],
+  ].map(([x, y]) => ({ x, y }));
   const dogSpeed = 191;
   const gardenerSpeed = 68;
   const reach = 20;
@@ -110,14 +126,59 @@ const GardenGame = (() => {
   function create(dogName) {
     return {
       dogName, elapsed: 0, holes: [], patches: [], dug: 0, filled: 0, finished: false,
-      dog: { x: 361, y: 354, face: 1, moving: false, dig: null, barkAt: -Infinity },
-      gardener: { x: 612, y: 216, face: -1, moving: false, target: null, route: [], filling: 0 },
+      ball: null, nextToyDig: 3, fetchDog: 0, fetchGardener: 0, mark: null, notice: null,
+      dog: { x: 361, y: 354, face: 1, moving: false, dig: null, action: null, barkAt: -Infinity,
+        dryDigs: 0, quickDigs: 0, canMark: false },
+      gardener: { x: 612, y: 216, face: -1, moving: false, job: null, lookUntil: 0, listenAt: 0 },
     };
+  }
+
+  function notice(round, text) {
+    round.notice = { text, until: round.elapsed + 2.15 };
+  }
+
+  function interaction(round) {
+    const dog = round.dog;
+    if (distance(dog, fountain) <= 61) {
+      return dog.dryDigs >= drinkAfter
+        ? { kind: "drink", point: fountain, label: "Drink at the fountain" }
+        : { label: "Dig " + (drinkAfter - dog.dryDigs) + " more to get thirsty" };
+    }
+    const post = posts.find((point) => distance(dog, point) <= 36);
+    if (!post) return null;
+    if (round.mark) return { label: "Gardener is cleaning a post" };
+    if (!dog.canMark) return { label: "Take a drink before marking a post" };
+    return { kind: "mark", point: post, label: "Mark this fence post" };
+  }
+
+  function interact(round) {
+    const dog = round.dog;
+    if (round.finished || dog.dig || dog.action) return false;
+    const use = interaction(round);
+    if (!use?.kind) return false;
+    dog.action = { kind: use.kind, point: use.point, remaining: 0.6 };
+    dog.moving = false;
+    const facing = use.point.fenceX ?? use.point.x;
+    if (Math.abs(facing - dog.x) > 2) dog.face = Math.sign(facing - dog.x);
+    return true;
+  }
+
+  function bark(round) {
+    const { dog, gardener, elapsed } = round;
+    if (round.finished || elapsed - dog.barkAt + 1e-8 < 0.4) return false;
+    dog.barkAt = elapsed;
+    if (elapsed < gardener.listenAt || distance(dog, gardener) > 252) return true;
+    if (gardener.job && (gardener.job.kind !== "fill" || gardener.job.progress > 0)) return true;
+    gardener.lookUntil = elapsed + 1.15;
+    gardener.listenAt = elapsed + 5;
+    if (Math.abs(dog.x - gardener.x) > 2) gardener.face = Math.sign(dog.x - gardener.x);
+    notice(round, "The gardener heard you!");
+    return true;
   }
 
   function beginDig(round) {
     const dog = round.dog;
-    if (round.finished || dog.dig) return "";
+    if (round.finished || dog.dig || dog.action) return "";
     const x = dog.x + dog.face * 13;
     const y = dog.y + 2;
     if (!walkable(x, y, 15) ||
@@ -127,7 +188,9 @@ const GardenGame = (() => {
     if (round.holes.some((hole) => distance({ x, y }, hole) < holesApart)) {
       return "Dig a little farther away";
     }
-    dog.dig = { x, y, remaining: digTime };
+    const length = dog.quickDigs ? quickDigTime : digTime;
+    if (dog.quickDigs) dog.quickDigs--;
+    dog.dig = { x, y, length, remaining: length };
     dog.moving = false;
     return "";
   }
@@ -135,6 +198,22 @@ const GardenGame = (() => {
   function moveDog(round, dx, dy, dt) {
     const dog = round.dog;
     dog.moving = false;
+    if (dog.action) {
+      dog.action.remaining -= dt;
+      if (dog.action.remaining > 0) return;
+      if (dog.action.kind === "drink") {
+        dog.dryDigs = 0;
+        dog.quickDigs = 2;
+        dog.canMark = true;
+        notice(round, "Refreshed! Your next two digs are quicker.");
+      } else {
+        round.mark = dog.action.point;
+        dog.canMark = false;
+        notice(round, "The gardener is getting the cleaning rug.");
+      }
+      dog.action = null;
+      return;
+    }
     if (dog.dig) {
       dog.dig.remaining -= dt;
       if (dog.dig.remaining <= 0) {
@@ -142,6 +221,12 @@ const GardenGame = (() => {
         round.holes.push({ x, y, born: round.elapsed });
         round.patches = round.patches.filter((patch) => distance(patch, dog.dig) > 24);
         round.dug++;
+        dog.dryDigs = Math.min(drinkAfter, dog.dryDigs + 1);
+        if (!round.ball && round.dug >= round.nextToyDig && round.elapsed < duration - 13) {
+          round.ball = { x, y, stage: "found" };
+          round.nextToyDig = round.dug + 5;
+          notice(round, "Tennis ball! The gardener is coming to throw it.");
+        }
         dog.dig = null;
       }
       return;
@@ -162,39 +247,10 @@ const GardenGame = (() => {
     }
   }
 
-  function advanceGardener(round, dt) {
-    const gardener = round.gardener;
-    gardener.moving = false;
-    if (!gardener.target) {
-      let nearest = Infinity;
-      for (const hole of round.holes) {
-        const gap = distance(gardener, hole);
-        if (gap >= nearest) continue;
-        nearest = gap;
-        gardener.target = hole;
-      }
-      if (!gardener.target) return;
-      gardener.route = findRoute(gardener, gardener.target);
-    }
-
-    const hole = gardener.target;
-    if (distance(gardener, hole) <= reach && clearRoute(gardener, hole)) {
-      if (Math.abs(hole.x - gardener.x) > 2) gardener.face = Math.sign(hole.x - gardener.x);
-      gardener.filling += dt;
-      if (gardener.filling < fillTime) return;
-
-      round.holes.splice(round.holes.indexOf(hole), 1);
-      round.patches.push({ x: hole.x, y: hole.y, filled: round.elapsed });
-      round.filled++;
-      gardener.target = null;
-      gardener.filling = 0;
-      gardener.route = [];
-      return;
-    }
-
+  function followRoute(gardener, route, dt) {
     let remaining = dt * gardenerSpeed;
-    while (remaining > 0 && gardener.route.length) {
-      const waypoint = gardener.route[0];
+    while (remaining > 0 && route.length) {
+      const waypoint = route[0];
       const gap = distance(gardener, waypoint);
       const step = Math.min(remaining, gap);
       if (step > 0) {
@@ -205,7 +261,120 @@ const GardenGame = (() => {
         gardener.moving = true;
         remaining -= step;
       }
-      if (step >= gap) gardener.route.shift();
+      if (step >= gap) route.shift();
+    }
+  }
+
+  function chooseJob(round) {
+    const { gardener, ball, mark } = round;
+    const active = gardener.job;
+    if (active && active.kind !== "fill") return active;
+    if (active?.progress > 0) return active;
+    let kind = "fill";
+    let point;
+    if (ball?.stage === "found") {
+      kind = "throw";
+      point = ball;
+    } else if (mark) {
+      kind = "clean";
+      point = mark;
+    } else if (active) {
+      return active;
+    } else {
+      let nearest = Infinity;
+      for (const hole of round.holes) {
+        const gap = distance(gardener, hole);
+        if (gap >= nearest) continue;
+        nearest = gap;
+        point = hole;
+      }
+    }
+    if (!point) return null;
+    return { kind, point, progress: 0, route: findRoute(gardener, point) };
+  }
+
+  function launch(round) {
+    const { gardener, dog, ball, elapsed } = round;
+    const ranked = [...landingSpots].sort((a, b) => {
+      const cost = (point) => Math.abs(distance(dog, point) - 320) +
+        Math.abs(distance(gardener, point) - 255) * 0.6;
+      return cost(a) - cost(b);
+    });
+    const target = ranked.find((point) => {
+      const route = findRoute(dog, point);
+      let total = 0;
+      for (let i = 0; i < route.length; i++) total += distance(i ? route[i - 1] : dog, route[i]);
+      return route.length && total < dogSpeed * 3.2;
+    }) ?? ranked[0];
+    gardener.face = target.x < gardener.x ? -1 : 1;
+    Object.assign(ball, { stage: "flying", started: elapsed, target,
+      x: gardener.x + gardener.face * 13, y: gardener.y,
+    });
+    gardener.throwUntil = elapsed + 0.38;
+    notice(round, "Fetch! Chase the landing circle.");
+  }
+
+  function advanceGardener(round, dt) {
+    const { gardener } = round;
+    gardener.moving = false;
+    if (round.elapsed < gardener.lookUntil || round.elapsed < (gardener.throwUntil ?? 0)) return;
+    if (round.ball?.stage === "found" && round.elapsed > duration - fetchTime - 0.7) {
+      round.ball = null;
+      if (gardener.job?.kind === "throw") gardener.job = null;
+    }
+    const job = gardener.job = chooseJob(round);
+    if (!job) return;
+    const { point, kind } = job;
+    const close = distance(gardener, point) <= (kind === "clean" ? 9 : reach);
+    if (!close || !clearRoute(gardener, point)) {
+      followRoute(gardener, job.route, dt);
+      return;
+    }
+    const facing = point.fenceX ?? point.x;
+    if (Math.abs(facing - gardener.x) > 2) gardener.face = Math.sign(facing - gardener.x);
+    job.progress += dt;
+    if (kind === "fill") {
+      if (job.progress < fillTime) return;
+      round.holes.splice(round.holes.indexOf(point), 1);
+      round.patches.push({ x: point.x, y: point.y, filled: round.elapsed });
+      round.filled++;
+    } else if (kind === "clean") {
+      if (job.progress < cleanTime) return;
+      round.mark = null;
+      notice(round, "Fence cleaned. The gardener has his spade again.");
+    } else {
+      if (job.progress < 0.53) return;
+      launch(round);
+    }
+    gardener.job = null;
+  }
+
+  function ballPosition(round) {
+    const { ball, elapsed } = round;
+    if (ball.stage !== "flying") return ball;
+    const t = Math.min(1, (elapsed - ball.started) / flightTime);
+    return {
+      x: ball.x + (ball.target.x - ball.x) * t,
+      y: ball.y + (ball.target.y - ball.y) * t,
+      height: (1 - t) * 22 + 260 * t * (1 - t),
+      t,
+    };
+  }
+
+  function resolveFetch(round) {
+    const { elapsed, ball, dog } = round;
+    if (ball?.stage !== "flying") return;
+    if (elapsed - ball.started >= fetchTime - 1e-8) {
+      round.fetchGardener++;
+      round.ball = null;
+      notice(round, "Time’s up. Point to the gardener.");
+      return;
+    }
+    const place = ballPosition(round);
+    if (place.t > 0.7 && place.height <= 27 && distance(dog, place) <= 23) {
+      round.fetchDog++;
+      round.ball = null;
+      notice(round, "Caught it! +1 fetch point.");
     }
   }
 
@@ -215,14 +384,16 @@ const GardenGame = (() => {
     round.elapsed += step;
     moveDog(round, dx, dy, step);
     advanceGardener(round, step);
+    resolveFetch(round);
     if (duration - round.elapsed < 0.000001) {
       round.elapsed = duration;
       round.finished = true;
     }
   }
 
-  return { width, height, bounds, features, paving, duration, goal, digTime, fillTime,
-    create, update, beginDig, walkable, clearRoute, findRoute };
+  return { width, height, bounds, features, paving, duration, goal, digTime, fillTime, drinkAfter,
+    cleanTime, fetchTime, posts, create, update, beginDig, interaction, interact, bark, ballPosition,
+    walkable, clearRoute, findRoute };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = GardenGame;

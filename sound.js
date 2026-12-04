@@ -116,13 +116,14 @@ const GardenAudio = (() => {
     source.start(time, Math.random() * 0.31, length + 0.01);
   }
 
-  function dig() {
+  function dig(length = 0.47) {
     if (!channel) return;
     wake();
     const time = context.currentTime + 0.012;
-    for (let i = 0; i < 4; i++) {
-      const stroke = time + i * 0.11;
-      grain(stroke, 0.096, 1580 + (i % 2) * 460, 710, 0.32 - i * 0.035);
+    const strokes = length < 0.35 ? 3 : 4;
+    for (let i = 0; i < strokes; i++) {
+      const stroke = time + i * length / strokes * 0.93;
+      grain(stroke, length < 0.35 ? 0.07 : 0.096, 1580 + (i % 2) * 460, 710, 0.32 - i * 0.035);
       grain(stroke + 0.016, 0.064, 440, 176, 0.22);
     }
   }
@@ -180,6 +181,30 @@ const GardenAudio = (() => {
     }
   }
 
+  function interact(kind) {
+    if (!channel) return;
+    wake();
+    const time = context.currentTime + 0.015;
+    if (kind === "drink") {
+      for (let lap = 0; lap < 4; lap++) {
+        grain(time + lap * 0.13, 0.075, 810 + lap * 96, 1820, 0.12);
+      }
+    } else {
+      grain(time + 0.055, 0.33, 1610, 990, 0.09);
+    }
+  }
+
+  function fetchCue(result) {
+    if (!channel) return;
+    const time = context.currentTime + 0.015;
+    if (result === "throw") {
+      grain(time, 0.17, 840, 404, 0.21);
+    } else {
+      const melody = result === "catch" ? [76, 79, 84] : [74, 71];
+      melody.forEach((midi, i) => note(midi, time + i * 0.078, 0.17, 0.1, "triangle"));
+    }
+  }
+
   return {
     available: Boolean(AudioContext),
     setPlaying(value) {
@@ -192,6 +217,6 @@ const GardenAudio = (() => {
       return enabled;
     },
     rewind() { step = 0; },
-    tick, dig, bark,
+    tick, dig, bark, interact, fetchCue,
   };
 })();

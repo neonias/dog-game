@@ -7,10 +7,15 @@ The transparent sprite sheets use a 3 × 2 grid of 192 × 192 px cells. Coordina
 | `ela-sprites.png` | Idle, two trot poses, three digging poses |
 | `penny-sprites.png` | Idle, two trot poses, three digging poses |
 | `gardener-sprites.png` | Idle, two walking poses, three shoveling poses |
+| `gardener-actions-sprites.png` | Two walking poses with cleaning rug, two wiping poses, ball pickup, ball throw |
 
 `ela-portrait.png` and `penny-portrait.png` are transparent crops of the idle frames. The sheets were created with the built-in image generation tool from the corresponding references in `pics/`, then resized and aligned for the game.
 
 ## Generation prompts
+
+### Gardener with rug and ball
+
+Create a transparent game sprite sheet showing the same adult gardener in all six frames, matching the art in the attached gardener sprite sheet (style and outfit reference) and the original photo (identity reference). Same muted mauve shirt, olive trousers, brown boots, tousled hair and short beard. View slightly from above, facing screen right, full body and same scale. Exactly three equal columns by two equal rows; generous clear gaps and true alpha. Row 1: walks holding a folded pale turquoise cleaning rag or small rug (left foot forward); walks holding the same rug (right foot forward); reaches forward and wipes a vertical surface with rug visibly in his hand. Row 2: stretches arm upward while wiping with the rug; bends down to pick up a single lime-green tennis ball; stands throwing the tennis ball forward underhand with arm extended. No spade, no surface/fence, no text, no lines, no ground or shadows. Painterly character rendering and proportions like the style reference.
 
 ### Ela
 
