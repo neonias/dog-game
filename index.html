@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172922">
+  <meta name="description" content="Play as Ela or Penny and outdig the gardener in a one-minute garden arcade game.">
+  <title>Garden Dash</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23f8bd73'/%3E%3Cg fill='%23283d2e'%3E%3Cellipse cx='18' cy='26' rx='5' ry='7' transform='rotate(-25 18 26)'/%3E%3Cellipse cx='28' cy='19' rx='5' ry='7'/%3E%3Cellipse cx='39' cy='20' rx='5' ry='7'/%3E%3Cellipse cx='48' cy='28' rx='5' ry='7' transform='rotate(25 48 28)'/%3E%3Cpath d='M19 43c0-6 7-14 13-14s14 8 14 14c0 8-8 7-14 4-6 3-13 3-13-4Z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="game.js"></script>
+  <script defer src="garden.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 34 34" width="30" height="30" fill="currentColor">
+            <ellipse cx="7" cy="14" rx="3.1" ry="4.3" transform="rotate(-25 7 14)"/>
+            <ellipse cx="14" cy="8" rx="3.2" ry="4.5" transform="rotate(-12 14 8)"/>
+            <ellipse cx="22" cy="9" rx="3.2" ry="4.5" transform="rotate(13 22 9)"/>
+            <ellipse cx="28" cy="15" rx="3.1" ry="4.3" transform="rotate(25 28 15)"/>
+            <path d="M8 25c0-4 5-10 9-10s10 6 10 10c0 6-5 5-10 3-4 2-9 2-9-3Z"/>
+          </svg>
+        </span>
+        <h1>Garden <em>Dash</em></h1>
+      </div>
+      <button id="pause" class="quiet" type="button" disabled>
+        <span aria-hidden="true" class="pause-icon"></span><span id="pause-label">Pause</span>
+      </button>
+    </header>
+
+    <section class="cabinet" aria-label="Garden Dash game">
+      <div class="scoreboard">
+        <div class="player-stat">
+          <img id="player-pic" src="assets/ela-portrait.png" alt="" width="44" height="44">
+          <div><span class="caption">Playing as</span><strong id="player-name">Ela</strong></div>
+        </div>
+        <div class="hole-stat">
+          <span class="caption">Open holes</span>
+          <div class="holes" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <strong id="hole-count">0 / 5</strong>
+        </div>
+        <div class="time-stat">
+          <span class="caption">Time left</span>
+          <strong id="time">1:00</strong>
+        </div>
+      </div>
+
+      <div class="stage">
+        <canvas id="garden" width="960" height="560" aria-label="Garden with a greenhouse, a garden house, flowerbeds and paths"></canvas>
+        <section id="overlay" class="overlay" aria-labelledby="overlay-title">
+          <div class="dialog">
+            <h2 id="overlay-title">Choose your dog</h2>
+            <p id="overlay-instructions">Keep five holes open when the minute is up.</p>
+            <div id="dog-picker" class="dog-picker" role="group" aria-label="Choose a dog">
+              <button type="button" data-dog="ela" aria-pressed="true" class="dog-choice">
+                <img src="assets/ela-portrait.png" alt="" width="100" height="66">
+                <span>Ela</span>
+              </button>
+              <button type="button" data-dog="penny" aria-pressed="false" class="dog-choice">
+                <img src="assets/penny-portrait.png" alt="" width="100" height="66">
+                <span>Penny</span>
+              </button>
+            </div>
+            <button type="button" class="primary" id="start">Start digging</button>
+            <button type="button" class="menu-link" id="change-dog" hidden>Choose a dog</button>
+          </div>
+        </section>
+        <div id="feedback" class="feedback" role="status" hidden></div>
+      </div>
+      <div class="controls">
+        <div class="keyboard-hint" aria-label="Arrow keys to move, D to dig">
+          <span class="keys" aria-hidden="true"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span>
+          <span>Move</span><kbd>D</kbd><span>Dig</span>
+        </div>
+        <span class="goal">Keep <strong>5 holes</strong> open when time runs out.</span>
+        <div class="touch-controls" aria-label="Touch controls">
+          <div class="dpad">
+            <button type="button" data-key="ArrowUp" aria-label="Move up">↑</button>
+            <button type="button" data-key="ArrowLeft" aria-label="Move left">←</button>
+            <button type="button" data-key="ArrowDown" aria-label="Move down">↓</button>
+            <button type="button" data-key="ArrowRight" aria-label="Move right">→</button>
+          </div>
+          <button type="button" id="touch-dig">Dig</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
